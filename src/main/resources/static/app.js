@@ -14,6 +14,11 @@
   var LATE_LIMIT = 20;
   var SVG_NS = 'http://www.w3.org/2000/svg';
 
+  // TODO-231: dark by default, OS setting deliberately ignored (AC-4).
+  var THEMES = ['light', 'dark'];
+  var DEFAULT_THEME = 'dark';
+  var THEME_STORAGE_KEY = 'ops-dashboard-theme';
+
   // ---------- API client ----------
 
   function createApi(fetchImpl) {
@@ -102,9 +107,77 @@
     return Math.round((parseIso(iso) - parseIso(today)) / 86400000);
   }
 
+  /** 'light' -> 'dark', anything else -> 'light'. */
+  function nextTheme(current) {
+    return current === 'light' ? 'dark' : 'light';
+  }
+
+  function capitalise(word) {
+    return word.charAt(0).toUpperCase() + word.slice(1);
+  }
+
+  // ---------- Theme (colours live only in style.css) ----------
+
+  function readStoredTheme(storage) {
+    try {
+      var value = storage && storage.getItem(THEME_STORAGE_KEY);
+      return THEMES.indexOf(value) >= 0 ? value : null;
+    } catch (e) {
+      return null; // storage blocked (private mode, file://): fall back to the default
+    }
+  }
+
+  function storeTheme(storage, theme) {
+    try {
+      if (storage) {
+        storage.setItem(THEME_STORAGE_KEY, theme);
+      }
+    } catch (e) {
+      // Not persisted; the theme still applies for this visit.
+    }
+  }
+
+  function getStorage(document) {
+    try {
+      return document.defaultView && document.defaultView.localStorage;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  /** The stored theme, or the default. The single place the default is decided. */
+  function resolveTheme(document) {
+    return readStoredTheme(getStorage(document)) || DEFAULT_THEME;
+  }
+
+  function initTheme(document) {
+    var storage = getStorage(document);
+    var button = document.getElementById('theme-toggle');
+
+    function apply(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      if (button) {
+        var target = nextTheme(theme);
+        button.textContent = capitalise(target) + ' theme';
+        button.setAttribute('aria-label', 'Switch to ' + target + ' theme');
+      }
+    }
+
+    apply(resolveTheme(document));
+
+    if (button) {
+      button.addEventListener('click', function () {
+        var theme = nextTheme(document.documentElement.getAttribute('data-theme'));
+        apply(theme);
+        storeTheme(storage, theme);
+      });
+    }
+  }
+
   // ---------- App ----------
 
   function initApp(document, fetchImpl) {
+    initTheme(document);
     var api = createApi(fetchImpl);
 
     var els = {
@@ -372,12 +445,16 @@
     formatMoney: formatMoney,
     barWidths: barWidths,
     applyPreset: applyPreset,
-    daysUntil: daysUntil
+    daysUntil: daysUntil,
+    nextTheme: nextTheme
   };
 
   if (typeof module !== 'undefined') {
     module.exports = exported;
   } else if (root.document) {
+    // app.js is loaded from <head>: set the theme now, before the first paint, so a
+    // stored "light" never flashes dark. initApp then wires up the toggle button.
+    root.document.documentElement.setAttribute('data-theme', resolveTheme(root.document));
     root.OpsDashboard = exported;
     root.document.addEventListener('DOMContentLoaded', function () {
       root.OpsDashboard.app = initApp(root.document, root.fetch.bind(root));
