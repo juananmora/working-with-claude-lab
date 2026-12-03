@@ -165,6 +165,8 @@ async function loadApp(overrides) {
   const bodyMatch = html.match(/<body>([\s\S]*)<\/body>/);
   document.body.innerHTML = bodyMatch[1].replace(/<script[^>]*><\/script>/g, '');
   // The <html> element outlives each load in jsdom; start every test without a theme.
+  // A theme stored in localStorage is kept on purpose: it is how a reload is simulated.
+  // Tests that click #theme-toggle clear it themselves (see theme.test.js).
   document.documentElement.removeAttribute('data-theme');
 
   const api = createFakeApi(overrides);

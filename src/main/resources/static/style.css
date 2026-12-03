@@ -101,8 +101,9 @@ body {
   color: var(--text-muted);
 }
 
+/* Under the subtitle, so the date-range form keeps its place beside the title. */
 .theme-toggle {
-  margin-left: auto;
+  margin-top: 8px;
 }
 
 .range-form {
