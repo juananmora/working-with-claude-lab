@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Marlowe &amp; Finch Operations</title>
   <link rel="stylesheet" href="style.css">
+  <!-- In <head>, not deferred: it sets data-theme before the first paint (TODO-231). -->
+  <script src="app.js"></script>
 </head>
 <body>
   <div class="app">
@@ -12,6 +14,7 @@
       <div class="header-text">
         <h1 id="app-title">Marlowe &amp; Finch Operations</h1>
         <p id="app-subtitle" class="subtitle">Deliveries, tickets, revenue and renewals</p>
+        <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch to light theme">Light theme</button>
       </div>
 
       <form id="range-form" class="range-form" autocomplete="off">
@@ -81,7 +84,5 @@
       </section>
     </main>
   </div>
-
-  <script src="app.js"></script>
 </body>
 </html>
